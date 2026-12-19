@@ -1,0 +1,178 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chila Invencible</title>
+<style>
+body{margin:0;background:#101820;color:white;font-family:Arial;text-align:center;padding:15px}
+h1{color:#4de58a}
+.panel{background:#202d38;padding:15px;border-radius:15px;margin:12px auto;max-width:500px}
+.cancha{height:260px;max-width:500px;margin:auto;position:relative;background:repeating-linear-gradient(#197642 0 40px,#20864b 40px 80px);border:3px solid white;border-radius:12px}
+.arco{position:absolute;top:10px;left:8%;width:84%;height:110px;border:5px solid white;border-bottom:0}
+#chila{position:absolute;top:65px;left:50%;font-size:48px;transform:translateX(-50%);transition:.2s}
+#pelota{position:absolute;top:215px;left:50%;font-size:28px;transform:translateX(-50%);transition:.2s}
+button,select,input{padding:12px;margin:5px;border-radius:9px;border:0;font-size:15px}
+button{background:#168b50;color:white;font-weight:bold}
+button:disabled{opacity:.5}
+#parada{background:#555}
+#parada.activa{background:#00a34a}
+</style>
+</head>
+<body>
+<h1>🧤 CHILA INVENCIBLE</h1>
+<div class="panel">
+<select id="club">
+<option>Vélez Sarsfield</option>
+<option>Boca Juniors</option>
+<option>River Plate</option>
+<option>Independiente</option>
+<option>Racing</option>
+<option>Argentina</option>
+<option>Real Madrid</option>
+<option>Barcelona</option>
+</select>
+<input id="jugador" placeholder="Nombre del pateador">
+</div>
+<div class="cancha">
+<div class="arco"></div>
+<div id="chila">🧤</div>
+<div id="pelota">⚽</div>
+</div>
+<div class="panel">
+<h3 id="mensaje">¡Prepará el penal!</h3>
+<p>Atajadas: <span id="atajadas">0</span> |
+Goles: <span id="goles">0</span> |
+Remates: <span id="remates">0</span></p>
+<button id="parada">🎭 PARADINHA</button>
+<p id="recarga">Disponible</p>
+<p>Probabilidad de atajada: <span id="chance">99,9%</span></p>
+<button onclick="patear('left')">⬅ Izquierda</button>
+<button onclick="patear('center')">⬆ Centro</button>
+<button onclick="patear('right')">➡ Derecha</button>
+<br><button onclick="reiniciar()">Reiniciar partido</button>
+</div>
+<script>
+let a=0,g=0,r=0,activa=false,busy=false,espera=0;
+const pos={left:'22%',center:'50%',right:'78%'};
+const contrario={left:'right',right:'left',center:'right'};
+const nombre={left:'izquierda',center:'centro',right:'derecha'};
+const $=id=>document.getElementById(id);
+
+function actualizar(){
+ $('atajadas').textContent=a;
+ $('goles').textContent=g;
+ $('remates').textContent=r;
+}
+
+$('parada').onclick=()=>{
+ if(busy||espera>0)return;
+ activa=!activa;
+ $('parada').classList.toggle('activa',activa);
+ $('parada').textContent=activa?'✓ PARADINHA ACTIVADA':'🎭 PARADINHA';
+ $('chance').textContent=activa?'86%':'99,9%';
+};
+
+function recargar(){
+ espera=60;
+ $('parada').disabled=true;
+ $('recarga').textContent='Paradinha recargando...';
+ let t=setInterval(()=>{
+  espera--;
+  $('parada').textContent='RECARGA: '+espera+'s';
+  if(espera<=0){
+   clearInterval(t);
+   $('parada').disabled=false;
+   $('parada').textContent='🎭 PARADINHA';
+   $('recarga').textContent='¡Disponible!';
+  }
+ },1000);
+}
+
+function mover(el,direccion,arriba){
+ el.style.left=pos[direccion];
+ el.style.top=arriba+'px';
+}
+
+function patear(dir){
+ if(busy)return;
+ busy=true;
+ r++;
+ let usa=activa;
+ activa=false;
+ $('parada').classList.remove('activa');
+ $('parada').textContent=espera?'RECARGA: '+espera+'s':'🎭 PARADINHA';
+ $('chance').textContent='99,9%';
+
+ if(usa)recargar();
+
+ let destino=usa?contrario[dir]:dir;
+ let ataja=Math.random()<(usa?.86:.999);
+
+ if(usa){
+  $('mensaje').textContent='¡AMAGUE!';
+  mover($('pelota'),dir,120);
+  mover($('chila'),dir,55);
+
+  setTimeout(()=>{
+   $('mensaje').textContent='¡LA PELOTA VUELVE!';
+   $('pelota').style.left='50%';
+   $('pelota').style.top='165px';
+
+   setTimeout(()=>{
+    $('mensaje').textContent='¡REMATE HACIA '+nombre[destino]+'!';
+    mover($('pelota'),destino,55);
+
+    setTimeout(()=>{
+     if(ataja){
+      mover($('chila'),destino,45);
+      a++;
+      $('mensaje').textContent='¡ATAJADÓN DEL CHILA!';
+     }else{
+      g++;
+      $('mensaje').textContent='¡¡¡GOOOOOOL!!!';
+     }
+     terminar();
+    },250);
+   },200);
+  },350);
+
+ }else{
+  mover($('pelota'),dir,55);
+  let lado=ataja?dir:contrario[dir];
+  mover($('chila'),lado,45);
+
+  setTimeout(()=>{
+   if(ataja){
+    a++;
+    $('mensaje').textContent='¡ATAJADÓN DEL CHILA!';
+   }else{
+    g++;
+    $('mensaje').textContent='¡¡¡GOOOOOOL!!!';
+   }
+   terminar();
+  },500);
+ }
+
+ function terminar(){
+  actualizar();
+  setTimeout(()=>{
+   $('pelota').style.left='50%';
+   $('pelota').style.top='215px';
+   $('chila').style.left='50%';
+   $('chila').style.top='65px';
+   busy=false;
+  },900);
+ }
+}
+
+function reiniciar(){
+ if(busy)return;
+ a=0;g=0;r=0;
+ actualizar();
+ $('mensaje').textContent='¡Partido reiniciado!';
+}
+</script>
+</body>
+</html>
